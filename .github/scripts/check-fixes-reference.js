@@ -6,8 +6,18 @@
  * @param {object} params.github - GitHub API client (Octokit)
  * @param {object} params.context - GitHub Actions context
  */
-module.exports = async ({ github, context }) => {
+module.exports = async ({ github, context, core }) => {
+  if (!context || !context.payload) {
+    core.setFailed('Context or context.payload is undefined');
+    return;
+  }
+  
   const pr = context.payload.pull_request;
+  
+  if (!pr) {
+    core.setFailed('pull_request data is missing from context.payload');
+    return;
+  }
   const body = pr.body || '';
   const closingReferencePattern = /\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)(?:\s*[:\-]?\s+)(?:#\d+|https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d+|[\w.-]+\/[\w.-]+#\d+)/i;
   const marker = '<!-- issue-reference-reminder -->';

@@ -7,7 +7,11 @@
  * @param {object} params.context - GitHub Actions context
  * @param {number} params.staleDays - Number of days before closing stale PRs
  */
-module.exports = async ({ github, context, staleDays }) => {
+module.exports = async ({ github, context, core, staleDays }) => {
+  if (!context || !context.repo) {
+    if (core) core.setFailed('Context or context.repo is undefined');
+    throw new Error('Context or context.repo is undefined');
+  }
   const cutoffMs = staleDays * 24 * 60 * 60 * 1000;
   const now = Date.now();
   const { owner, repo } = context.repo;

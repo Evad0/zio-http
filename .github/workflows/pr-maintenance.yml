@@ -34,8 +34,8 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
-            const script = require('./.github/scripts/check-fixes-reference.js');
-            await script({ github, context });
+            const checkFixesReference = require('./.github/scripts/check-fixes-reference.js');
+            return await checkFixesReference({ github, context, core });
 
   close-stale-prs:
     if: github.event_name != 'pull_request'
@@ -54,7 +54,7 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
-            const script = require('./.github/scripts/close-stale-prs.js');
+            const closeStalePRs = require('./.github/scripts/close-stale-prs.js');
             const staleDaysInput = "${{ github.event_name == 'workflow_dispatch' && github.event.inputs.stale_days || '' }}";
             const staleDays = parseInt(staleDaysInput || process.env.DEFAULT_STALE_DAYS, 10);
-            await script({ github, context, staleDays });
+            return await closeStalePRs({ github, context, core, staleDays });

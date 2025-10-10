@@ -1,0 +1,74 @@
+name: PR Automation
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize]
+  schedule:
+    - cron: "0 0 * * *" # Runs every day at midnight
+
+jobs:
+  check-for-fixes:
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.is_draft == false
+    steps:
+      - name: Check for "fixes" keyword
+        uses: actions/github-script@v6
+        with:
+          github-token: ${{secrets.GITHUB_TOKEN}}
+          script: |
+            const prBody = github.context.payload.pull_request.body;
+            const fixesRegex = /(closes|closed|close|fixes|fixed|fix|resolves|resolved|resolve) #\d+/i;
+            if (!fixesRegex.test(prBody)) {
+              github.rest.issues.createComment({
+                issue_number: context.issue.number,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body: "Please include a 'fixes #XXX' or similar keyword in your PR description to link it to an issue."
+              });
+            }
+
+  close-stale-prs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Close stale PRs
+        uses: actions/github-script@v6
+        with:
+          github-token: ${{secrets.GITHUB_TOKEN}}
+          script: |
+            const threeDaysAgo = new Date();
+            threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
+
+            const { data: prs } = await github.rest.pulls.list({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: "open",
+            });
+
+            for (const pr of prs) {
+              if (pr.draft) {
+                continue;
+              }
+
+              const { data: { check_runs } } = await github.rest.checks.listForRef({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                ref: pr.head.sha,
+              });
+
+              const successfulBuild = check_runs.some(run => run.conclusion === "success");
+
+              if (!successfulBuild && new Date(pr.created_at) < threeDaysAgo) {
+                await github.rest.pulls.update({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  pull_number: pr.number,
+                  state: "closed"
+                });
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: pr.number,
+                  body: "This PR was closed automatically because it has not had a successful build in the last 3 days."
+                });
+              }
+            }

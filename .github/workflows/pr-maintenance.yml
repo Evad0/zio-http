@@ -64,8 +64,7 @@ jobs:
               return;
             }
 
-            const reminderBody = `${marker}
-Hi @${pr.user.login}, please add a closing issue reference (e.g. \`Fixes #123\`) to this pull request description so the linked issue closes automatically when merged.`;
+            const reminderBody = `${marker}\nHi @${pr.user.login}, please add a closing issue reference (e.g. \`Fixes #123\`) to this pull request description so the linked issue closes automatically when merged.`;
 
             await github.rest.issues.createComment({
               owner,
